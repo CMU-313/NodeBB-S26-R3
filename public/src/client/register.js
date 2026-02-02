@@ -135,7 +135,8 @@ define('forum/register', [
 				if (results.every(obj => obj.status === 'rejected')) {
 					showSuccess(usernameInput, username_notify, successIcon);
 				} else {
-					showError(usernameInput, username_notify, '[[error:username-taken]]');
+					const suggested_suffix = "suffix"
+					showError(usernameInput, username_notify, `[[error:username-taken, ${username}${suggested_suffix}]]`);
 				}
 
 				callback();
