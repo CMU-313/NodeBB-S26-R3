@@ -19,6 +19,7 @@
     "invalid-fullname": "Invalid Fullname",
     "invalid-location": "Invalid Location",
     "invalid-birthday": "Invalid Birthday",
+    "username-or-group-taken": "Username is already taken by a user or a group.",
     "invalid-title": "Invalid title",
     "invalid-user-data": "Invalid User Data",
     "invalid-password": "Invalid Password",
