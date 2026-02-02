@@ -135,7 +135,9 @@ define('forum/register', [
 				if (results.every(obj => obj.status === 'rejected')) {
 					showSuccess(usernameInput, username_notify, successIcon);
 				} else {
-					showError(usernameInput, username_notify, '[[error:username-taken]]');
+					// Task 2: Implement the new suggestion behavior
+					const suggestion = username + '123'; 
+					showError(usernameInput, username_notify, '[[error:username-taken]] How about ' + suggestion + '?');
 				}
 
 				callback();
