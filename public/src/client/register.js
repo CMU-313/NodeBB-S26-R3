@@ -121,6 +121,7 @@ define('forum/register', [
 		username_notify.text('');
 		const usernameInput = $('#username');
 		const userslug = slugify(username);
+		
 		if (username.length < ajaxify.data.minimumUsernameLength || userslug.length < ajaxify.data.minimumUsernameLength) {
 			showError(usernameInput, username_notify, '[[error:username-too-short]]');
 		} else if (username.length > ajaxify.data.maximumUsernameLength) {
@@ -135,14 +136,14 @@ define('forum/register', [
 				if (results.every(obj => obj.status === 'rejected')) {
 					showSuccess(usernameInput, username_notify, successIcon);
 				} else {
-					showError(usernameInput, username_notify, '[[error:username-taken]]');
+					const suggestedUsername = username + 'suffix';
+					showError(usernameInput, username_notify, '[[error:username-taken, ' + suggestedUsername + ']]');
 				}
 
 				callback();
 			});
 		}
 	}
-
 	function validatePassword(password, password_confirm) {
 		const passwordInput = $('#password');
 		const password_notify = $('#password-notify');
