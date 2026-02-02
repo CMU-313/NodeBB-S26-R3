@@ -96,9 +96,7 @@ define('forum/register', [
 						}
 					},
 					error: function (data) {
-						let errorMessage = data.responseText;
-						
-						// Check if username-taken error
+						const errorMessage = data.responseText;
 						if (errorMessage === '[[error:username-taken]]') {
 							const username = $('#username').val();
 							const suffix = 'suffix';
