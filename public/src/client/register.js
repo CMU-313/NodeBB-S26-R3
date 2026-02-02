@@ -136,7 +136,6 @@ define('forum/register', [
 				if (results.every(obj => obj.status === 'rejected')) {
 					showSuccess(usernameInput, username_notify, successIcon);
 				} else {
-					// This is the specific block we are changing
 					const suggestedUsername = username + 'suffix';
 					showError(usernameInput, username_notify, '[[error:username-taken, ' + suggestedUsername + ']]');
 				}
