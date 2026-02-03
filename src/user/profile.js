@@ -187,8 +187,12 @@ module.exports = function (User) {
 			return;
 		}
 		const exists = await User.existsBySlug(userslug);
+
 		if (exists) {
-			throw new Error('[[error:username-taken]]');
+			const suggestion = `${data.username}_1`
+			    throw new Error(
+					`Username "${data.username}" is taken. Suggested username: ${suggestion}`
+				);
 		}
 
 		const { error } = await plugins.hooks.fire('filter:username.check', {
