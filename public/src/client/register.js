@@ -114,73 +114,125 @@ define('forum/register', [
 		$('#username').trigger('focus');
 	};
 
-	function validateUsername(username, callback) {
-		callback = callback || function () {};
+		function validateUsername(username, callback) {
+			callback = callback || function () {};
 
-		const username_notify = $('#username-notify');
-		username_notify.text('');
-		const usernameInput = $('#username');
-		const userslug = slugify(username);
-		if (username.length < ajaxify.data.minimumUsernameLength || userslug.length < ajaxify.data.minimumUsernameLength) {
-			showError(usernameInput, username_notify, '[[error:username-too-short]]');
-		} else if (username.length > ajaxify.data.maximumUsernameLength) {
-			showError(usernameInput, username_notify, '[[error:username-too-long]]');
-		} else if (!utils.isUserNameValid(username) || !userslug) {
-			showError(usernameInput, username_notify, '[[error:invalid-username]]');
-		} else {
+			const username_notify = $('#username-notify');
+			const usernameInput = $('#username');
+			username_notify.empty();
+
+			const userslug = slugify(username);
+
+			if (
+				username.length < ajaxify.data.minimumUsernameLength ||
+				userslug.length < ajaxify.data.minimumUsernameLength
+			) {
+				showError(usernameInput, username_notify, '[[error:username-too-short]]');
+				callback();
+				return;
+			}
+
+			if (username.length > ajaxify.data.maximumUsernameLength) {
+				showError(usernameInput, username_notify, '[[error:username-too-long]]');
+				callback();
+				return;
+			}
+
+			if (!utils.isUserNameValid(username) || !userslug) {
+				showError(usernameInput, username_notify, '[[error:invalid-username]]');
+				callback();
+				return;
+			}
+
 			Promise.allSettled([
 				api.head(`/users/bySlug/${userslug}`, {}),
 				api.head(`/groups/${username}`, {}),
 			]).then((results) => {
-				if (results.every(obj => obj.status === 'rejected')) {
+				if (results.every(r => r.status === 'rejected')) {
 					showSuccess(usernameInput, username_notify, successIcon);
-				} else {
-					showError(usernameInput, username_notify, '[[error:username-taken]]');
+					callback();
+					return;
 				}
 
-				callback();
+				// ---------- username taken ----------
+				validationError = true;
+				usernameInput.attr('aria-invalid', 'true');
+
+				const maxLen = ajaxify.data.maximumUsernameLength || 16;
+				let suggested = `${userslug}1`;
+				if (suggested.length > maxLen) {
+					suggested = suggested.slice(0, maxLen);
+				}
+
+				translator.translate('[[error:username-taken]]', function (takenMsg) {
+					translator.translate(
+						`[[error:username-suggestion, ${suggested}]]`,
+						function (suggestMsg) {
+							username_notify.html(
+								`${takenMsg} &nbsp; <a href="#" class="username-suggestion">${suggestMsg}</a>`
+							);
+
+							username_notify.parent()
+								.removeClass('register-success')
+								.addClass('register-danger');
+
+							username_notify.show();
+
+							username_notify
+								.off('click.usernameSuggestion')
+								.on('click.usernameSuggestion', 'a.username-suggestion', function (e) {
+									e.preventDefault();
+									usernameInput.val(suggested);
+									$('#yourUsername').text(slugify(suggested));
+									validateUsername(suggested);
+								});
+
+							callback();
+						}
+					);
+				});
 			});
 		}
-	}
 
-	function validatePassword(password, password_confirm) {
-		const passwordInput = $('#password');
-		const password_notify = $('#password-notify');
-		const password_confirm_notify = $('#password-confirm-notify');
-		password_notify.text('');
-		password_confirm_notify.text('');
-		try {
-			utils.assertPasswordValidity(password, zxcvbn);
 
-			if (password === $('#username').val()) {
-				throw new Error('[[user:password-same-as-username]]');
+		function validatePassword(password, password_confirm) {
+			const passwordInput = $('#password');
+			const password_notify = $('#password-notify');
+			const password_confirm_notify = $('#password-confirm-notify');
+			password_notify.text('');
+			password_confirm_notify.text('');
+			try {
+				utils.assertPasswordValidity(password, zxcvbn);
+
+				if (password === $('#username').val()) {
+					throw new Error('[[user:password-same-as-username]]');
+				}
+
+				showSuccess(passwordInput, password_notify, successIcon);
+			} catch (err) {
+				showError(passwordInput, password_notify, err.message);
 			}
 
-			showSuccess(passwordInput, password_notify, successIcon);
-		} catch (err) {
-			showError(passwordInput, password_notify, err.message);
+			if (password !== password_confirm && password_confirm !== '') {
+				showError(passwordInput, password_confirm_notify, '[[user:change-password-error-match]]');
+			}
 		}
 
-		if (password !== password_confirm && password_confirm !== '') {
-			showError(passwordInput, password_confirm_notify, '[[user:change-password-error-match]]');
-		}
-	}
+		function validatePasswordConfirm(password, password_confirm) {
+			const passwordConfirmInput = $('#password-confirm');
+			const password_notify = $('#password-notify');
+			const password_confirm_notify = $('#password-confirm-notify');
+			password_confirm_notify.text('');
+			if (!password || password_notify.hasClass('alert-error')) {
+				return;
+			}
 
-	function validatePasswordConfirm(password, password_confirm) {
-		const passwordConfirmInput = $('#password-confirm');
-		const password_notify = $('#password-notify');
-		const password_confirm_notify = $('#password-confirm-notify');
-		password_confirm_notify.text('');
-		if (!password || password_notify.hasClass('alert-error')) {
-			return;
+			if (password !== password_confirm) {
+				showError(passwordConfirmInput, password_confirm_notify, '[[user:change-password-error-match]]');
+			} else {
+				showSuccess(passwordConfirmInput, password_confirm_notify, successIcon);
+			}
 		}
-
-		if (password !== password_confirm) {
-			showError(passwordConfirmInput, password_confirm_notify, '[[user:change-password-error-match]]');
-		} else {
-			showSuccess(passwordConfirmInput, password_confirm_notify, successIcon);
-		}
-	}
 
 	function showError(input, element, msg) {
 		translator.translate(msg, function (msg) {
